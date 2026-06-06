@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>82-0: Advanced Era</title>
+<style>
+:root{
+  --bg:#0d0d0d;--surface:#161616;--surface2:#1f1f1f;--border:#2a2a2a;
+  --accent:#e8840a;--accent2:#f5a623;--text:#f0f0f0;--muted:#666;
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 60px;}
+
+header{text-align:center;margin-bottom:28px;}
+header h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:900;letter-spacing:-2px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+header p{color:var(--muted);font-size:0.9rem;margin-top:6px;}
+
+.game-container{width:100%;max-width:900px;display:flex;flex-direction:column;gap:16px;}
+
+/* ── Roster strip ── */
+.roster-strip{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.roster-slot{
+  background:var(--surface);border:2px dashed var(--border);border-radius:12px;
+  width:154px;min-height:88px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:10px;
+  transition:border-color .2s,background .2s;
+}
+.roster-slot.filled{border-style:solid;border-color:var(--accent);background:#1a1200;}
+.slot-pos-label{font-size:.62rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:5px;}
+.slot-pos-label.active{color:var(--accent2);}
+.slot-name{font-size:.82rem;font-weight:700;line-height:1.25;}
+.slot-meta{font-size:.62rem;color:var(--muted);margin-top:3px;}
+.slot-empty-icon{font-size:1.4rem;color:var(--border);}
+
+/* ── Position badge ── */
+.pos-badge{
+  display:inline-block;font-size:.65rem;font-weight:800;letter-spacing:.5px;
+  padding:2px 7px;border-radius:20px;color:#000;margin-bottom:6px;
+}
+.pos-PG{background:#3b82f6;}.pos-G{background:#6366f1;color:#fff;}
+.pos-SG{background:#8b5cf6;color:#fff;}.pos-GF{background:#a855f7;color:#fff;}
+.pos-SF{background:#22c55e;}.pos-F{background:#16a34a;color:#fff;}
+.pos-PF{background:#f97316;}.pos-FC{background:#ea580c;}
+.pos-C{background:#ef4444;}
+
+/* ── Roll zone ── */
+.roll-zone{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;}
+.franchise-badge{
+  display:inline-flex;align-items:center;gap:10px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:10px;padding:9px 18px;
+  margin-bottom:14px;font-size:1rem;font-weight:700;
+}
+.decade-tag{background:var(--accent);color:#000;font-size:.72rem;font-weight:800;
+  padding:2px 8px;border-radius:20px;}
+.pick-prompt{font-size:.88rem;color:var(--muted);margin-bottom:12px;text-align:center;}
+.pick-prompt strong{color:var(--accent2);}
+
+/* ── Swap row ── */
+.action-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-weight:800;font-size:.88rem;border:none;border-radius:9px;cursor:pointer;
+  padding:10px 20px;transition:opacity .15s,transform .1s;letter-spacing:.2px;}
+.btn:active{transform:scale(.97);}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000;}
+.btn-primary:hover:not(:disabled){opacity:.88;}
+.btn-swap{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.btn-swap:hover:not(:disabled){border-color:var(--accent2);}
+.btn-sim{background:var(--green);color:#000;font-size:1rem;padding:14px 36px;width:100%;}
+.btn-reset{background:var(--surface2);color:var(--text);border:1px solid var(--border);font-size:.88rem;}
+
+/* ── Player grid ── */
+.player-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+  gap:8px;margin-top:14px;max-height:480px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+}
+.player-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:12px;cursor:pointer;transition:border-color .15s,transform .1s,background .15s;
+  text-align:center;display:flex;flex-direction:column;align-items:center;
+}
+.player-card:hover:not(.disabled){border-color:var(--accent);background:#1e1500;transform:translateY(-2px);}
+.player-card.disabled{opacity:.32;cursor:not-allowed;pointer-events:none;}
+.p-name{font-size:.82rem;font-weight:700;line-height:1.25;margin-bottom:4px;}
+.p-season{font-size:.65rem;color:var(--muted);}
+
+/* ── Position picker ── */
+.pos-picker{
+  background:var(--surface2);border:1px solid var(--accent);border-radius:12px;
+  padding:14px;margin-top:12px;text-align:center;display:none;
+}
+.pos-picker p{font-size:.85rem;color:var(--muted);margin-bottom:10px;}
+.pos-picker strong{color:var(--accent2);}
+.pos-picker-btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;}
+.btn-slot{background:var(--surface);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:8px 18px;font-size:.85rem;font-weight:700;cursor:pointer;}
+.btn-slot:hover{border-color:var(--accent2);color:var(--accent2);}
+
+/* ── Results ── */
+.results-panel{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:28px;text-align:center;}
+.record-label{font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;}
+.record-display{font-size:clamp(3rem,10vw,6rem);font-weight:900;letter-spacing:-3px;line-height:1;margin:12px 0;}
+.record-w{color:var(--green);}.record-l{color:var(--red);}.record-dash{color:var(--muted);}
+.win-bar-container{background:var(--surface2);border-radius:8px;height:10px;overflow:hidden;
+  margin:8px auto 16px;max-width:400px;}
+.win-bar-fill{height:100%;border-radius:8px;background:linear-gradient(90deg,var(--green),var(--accent2));transition:width 1s ease;}
+.team-vorp-display{display:inline-block;background:var(--surface2);border-radius:10px;
+  padding:8px 20px;margin:10px 0;font-size:.88rem;color:var(--muted);}
+.team-vorp-display strong{color:var(--accent2);font-size:1rem;}
+.verdict{font-size:1.3rem;font-weight:800;margin:12px 0 6px;}
+.verdict-msg{font-size:.9rem;color:var(--muted);max-width:480px;margin:0 auto 16px;line-height:1.5;}
+
+/* ── Roster reveal ── */
+.roster-reveal{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0;}
+.reveal-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:12px;text-align:center;min-width:140px;}
+.reveal-slot{font-size:.6rem;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
+.reveal-name{font-size:.82rem;font-weight:700;margin-bottom:6px;}
+.reveal-stats{display:flex;flex-direction:column;gap:3px;}
+.reveal-stat{display:flex;justify-content:space-between;font-size:.72rem;}
+.reveal-stat span:first-child{color:var(--muted);}
+.reveal-stat span:last-child{font-weight:700;color:var(--accent2);}
+
+.divider{border:none;border-top:1px solid var(--border);margin:16px 0;}
+.hidden{display:none;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.animate-in{animation:fadeIn .25s ease forwards;}
+@keyframes rollIn{0%{opacity:0;transform:scale(.88) rotate(-2deg);}100%{opacity:1;transform:scale(1) rotate(0);}}
+.roll-animate{animation:rollIn .28s ease forwards;}
+.perfect-glow{text-shadow:0 0 40px var(--accent2),0 0 80px var(--accent);}
+</style>
+</head>
+<body>
+<header>
+  <h1>82-0</h1>
+  <p>Advanced Era · Pick your PG, SG, SF, PF &amp; C from the 90s onward. Can you go undefeated?</p>
+</header>
+
+<div class="game-container">
+  <div class="roster-strip" id="rosterStrip"></div>
+
+  <div class="roll-zone" id="rollZone">
+    <div style="text-align:center;">
+      <div id="franchiseBadge" class="franchise-badge hidden roll-animate">
+        <span id="franchiseName"></span>
+        <span class="decade-tag" id="decadeName"></span>
+      </div>
+      <p class="pick-prompt" id="pickPrompt">Press <strong>Roll</strong> to draw your first franchise.</p>
+    </div>
+    <div class="player-grid" id="playerGrid"></div>
+    <div class="pos-picker" id="posPicker">
+      <p>Assign <strong id="pickerName"></strong> to which slot?</p>
+      <div class="pos-picker-btns" id="pickerBtns"></div>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-swap" id="swapTeamBtn" onclick="swapTeam()" disabled>🔀 Swap Team <span id="swapTeamLeft">(1 left)</span></button>
+      <button class="btn btn-primary" id="rollBtn" onclick="roll()">🎲 Roll</button>
+      <button class="btn btn-swap" id="swapEraBtn" onclick="swapEra()" disabled>📅 Swap Era <span id="swapEraLeft">(1 left)</span></button>
+    </div>
+  </div>
+
+  <button class="btn btn-sim hidden" id="simBtn" onclick="simulate()">⚡ Simulate Season</button>
+
+  <div class="results-panel hidden animate-in" id="resultsPanel">
+    <div class="record-label">Final Record</div>
+    <div class="record-display">
+      <span class="record-w" id="resW">0</span><span class="record-dash">-</span><span class="record-l" id="resL">0</span>
+    </div>
+    <div class="win-bar-container"><div class="win-bar-fill" id="winBarFill" style="width:0%"></div></div>
+    <div class="team-vorp-display">Team VORP: <strong id="resVORP">0</strong> &nbsp;·&nbsp; Win%: <strong id="resWPct">0%</strong></div>
+    <div class="verdict" id="resVerdict"></div>
+    <div class="verdict-msg" id="resMsg"></div>
+    <div class="roster-reveal" id="rosterReveal"></div>
+    <hr class="divider">
+    <button class="btn btn-reset" onclick="resetGame()">🔄 New Game</button>
+  </div>
+</div>
+
+<script src="players.js"></script>
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const SLOTS = ['PG','SG','SF','PF','C'];
+const SLOT_COMPAT = {
+  PG: ['PG','G'],
+  SG: ['SG','G','G/F'],
+  SF: ['SF','F','G/F'],
+  PF: ['PF','F','F/C'],
+  C:  ['C','F/C'],
+};
+const POS_ORDER = {PG:0,G:1,SG:2,'G/F':3,SF:4,F:5,PF:6,'F/C':7,C:8};
+const POS_CSS   = {PG:'PG',G:'G',SG:'SG','G/F':'GF',SF:'SF',F:'F',PF:'PF','F/C':'FC',C:'C'};
+
+// ── State ────────────────────────────────────────────────────────────────────
+let roster = {PG:null,SG:null,SF:null,PF:null,C:null};
+let teamSwapsLeft = 1, eraSwapsLeft = 1;
+let currentFranchise = null, currentDecade = null;
+let pendingPlayer = null; // waiting for slot selection
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function rand(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function getKeys(){ return Object.keys(PLAYERS); }
+function filledCount(){ return SLOTS.filter(s=>roster[s]).length; }
+function allFilled(){ return SLOTS.every(s=>roster[s]); }
+
+function getValidSlots(player){
+  return SLOTS.filter(s=>!roster[s] && SLOT_COMPAT[s].includes(player.pos));
+}
+
+function posBadge(pos){
+  return `<span class="pos-badge pos-${POS_CSS[pos]}">${pos}</span>`;
+}
+
+// ── Render roster ────────────────────────────────────────────────────────────
+function renderRoster(){
+  const strip = document.getElementById('rosterStrip');
+  strip.innerHTML = SLOTS.map(slot=>{
+    const p = roster[slot];
+    if(p){
+      return `<div class="roster-slot filled animate-in">
+        <div class="slot-pos-label active">${slot}</div>
+        <div class="slot-name">${p.name}</div>
+        <div class="slot-meta">${p.season} · ${p._key.replace('_',' ')}</div>
+      </div>`;
+    }
+    return `<div class="roster-slot">
+      <div class="slot-pos-label">${slot}</div>
+      <div class="slot-empty-icon">—</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Roll ─────────────────────────────────────────────────────────────────────
+function roll(franchise, decade){
+  hidePicker();
+  const keys = getKeys();
+  if(!franchise || !decade){
+    const key = rand(keys);
+    const parts = key.split('_');
+    decade = parts.pop();
+    franchise = parts.join('_');
+  }
+  currentFranchise = franchise;
+  currentDecade = decade;
+  const key = franchise+'_'+decade;
+
+  // Badge
+  const badge = document.getElementById('franchiseBadge');
+  badge.classList.remove('hidden','roll-animate');
+  void badge.offsetWidth;
+  badge.classList.add('roll-animate');
+  document.getElementById('franchiseName').textContent = franchise;
+  document.getElementById('decadeName').textContent = decade;
+  badge.classList.remove('hidden');
+
+  const openSlots = SLOTS.filter(s=>!roster[s]);
+  document.getElementById('pickPrompt').innerHTML =
+    `Pick a player — open slots: <strong>${openSlots.join(', ')}</strong>`;
+
+  // Enable swaps after first roll
+  document.getElementById('swapTeamBtn').disabled = (teamSwapsLeft===0);
+  document.getElementById('swapEraBtn').disabled  = (eraSwapsLeft===0);
+
+  // Show players
+  renderPlayerGrid(key);
+
+  // Disable roll until pick is made
+  document.getElementById('rollBtn').disabled = true;
+}
+
+function renderPlayerGrid(key){
+  const pool = PLAYERS[key] || [];
+  const sorted = [...pool].sort((a,b)=>POS_ORDER[a.pos]-POS_ORDER[b.pos]);
+  const grid = document.getElementById('playerGrid');
+  grid.innerHTML = '';
+  sorted.forEach(p=>{
+    const valid = getValidSlots(p).length > 0;
+    const card = document.createElement('div');
+    card.className = 'player-card animate-in' + (valid?'':' disabled');
+    card.innerHTML = `${posBadge(p.pos)}<div class="p-name">${p.name}</div><div class="p-season">${p.season}</div>`;
+    if(valid) card.onclick = ()=>pickPlayer({...p,_key:key});
+    grid.appendChild(card);
+  });
+}
+
+// ── Swaps ────────────────────────────────────────────────────────────────────
+function swapTeam(){
+  if(teamSwapsLeft===0) return;
+  teamSwapsLeft--;
+  updateSwapBtns();
+  // pick a different franchise, same decade
+  const allFranchises = [...new Set(getKeys().map(k=>{const p=k.split('_');p.pop();return p.join('_');}))];
+  let f;
+  do{ f = rand(allFranchises); } while(f===currentFranchise);
+  roll(f, currentDecade);
+}
+
+function swapEra(){
+  if(eraSwapsLeft===0) return;
+  eraSwapsLeft--;
+  updateSwapBtns();
+  const decades = ['1990s','2000s','2010s','2020s'];
+  let d;
+  do{ d = rand(decades); } while(d===currentDecade);
+  // verify the key exists, else pick another
+  let attempts=0;
+  while(!PLAYERS[currentFranchise+'_'+d] && attempts<20){
+    d = rand(decades); attempts++;
+  }
+  roll(currentFranchise, d);
+}
+
+function updateSwapBtns(){
+  const tb = document.getElementById('swapTeamBtn');
+  const eb = document.getElementById('swapEraBtn');
+  document.getElementById('swapTeamLeft').textContent = teamSwapsLeft>0?`(${teamSwapsLeft} left)`:'(used)';
+  document.getElementById('swapEraLeft').textContent  = eraSwapsLeft>0?`(${eraSwapsLeft} left)`:'(used)';
+  tb.disabled = (teamSwapsLeft===0 || !currentFranchise);
+  eb.disabled = (eraSwapsLeft===0  || !currentFranchise);
+}
+
+// ── Pick player ───────────────────────────────────────────────────────────────
+function pickPlayer(p){
+  const slots = getValidSlots(p);
+  if(slots.length===0) return;
+  if(slots.length===1){
+    assignToSlot(p, slots[0]);
+  } else {
+    // Show picker
+    pendingPlayer = p;
+    showPicker(p, slots);
+  }
+}
+
+function showPicker(p, slots){
+  const picker = document.getElementById('posPicker');
+  document.getElementById('pickerName').textContent = p.name;
+  const btns = document.getElementById('pickerBtns');
+  btns.innerHTML = slots.map(s=>
+    `<button class="btn-slot" onclick="confirmSlot('${s}')">${s}</button>`
+  ).join('');
+  picker.style.display='block';
+}
+
+function confirmSlot(slot){
+  if(!pendingPlayer) return;
+  assignToSlot(pendingPlayer, slot);
+  pendingPlayer = null;
+  hidePicker();
+}
+
+function hidePicker(){
+  document.getElementById('posPicker').style.display='none';
+  document.getElementById('pickerBtns').innerHTML='';
+}
+
+function assignToSlot(p, slot){
+  roster[slot] = p;
+  renderRoster();
+  document.getElementById('playerGrid').innerHTML='';
+  document.getElementById('franchiseBadge').classList.add('hidden');
+
+  if(allFilled()){
+    document.getElementById('rollBtn').disabled=true;
+    document.getElementById('rollBtn').classList.add('hidden');
+    document.getElementById('swapTeamBtn').classList.add('hidden');
+    document.getElementById('swapEraBtn').classList.add('hidden');
+    document.getElementById('pickPrompt').innerHTML='Roster complete! <strong>Simulate your season.</strong>';
+    document.getElementById('simBtn').classList.remove('hidden');
+  } else {
+    const open = SLOTS.filter(s=>!roster[s]);
+    document.getElementById('pickPrompt').innerHTML =
+      `Nice! Open slots: <strong>${open.join(', ')}</strong> — press Roll.`;
+    document.getElementById('rollBtn').disabled=false;
+    document.getElementById('swapTeamBtn').disabled=(teamSwapsLeft===0);
+    document.getElementById('swapEraBtn').disabled=(eraSwapsLeft===0);
+  }
+}
+
+// ── Simulate ──────────────────────────────────────────────────────────────────
+function simulate(){
+  document.getElementById('simBtn').classList.add('hidden');
+  document.getElementById('rollZone').classList.add('hidden');
+  const totalVORP = SLOTS.reduce((s,slot)=>s+(roster[slot]?.vorp||0),0);
+  const winPct = 1/(1+Math.exp(-(totalVORP-25)/10));
+  let wins=0,losses=0;
+  for(let i=0;i<82;i++){ Math.random()<winPct?wins++:losses++; }
+  showResults(wins,losses,totalVORP,winPct);
+}
+
+// ── Results ───────────────────────────────────────────────────────────────────
+function showResults(wins,losses,totalVORP,winPct){
+  const panel=document.getElementById('resultsPanel');
+  panel.classList.remove('hidden');
+  document.getElementById('resW').textContent=wins;
+  document.getElementById('resL').textContent=losses;
+  document.getElementById('resVORP').textContent=totalVORP.toFixed(1);
+  document.getElementById('resWPct').textContent=(winPct*100).toFixed(1)+'%';
+  setTimeout(()=>{document.getElementById('winBarFill').style.width=(wins/82*100).toFixed(1)+'%';},100);
+
+  // Reveal roster stats
+  document.getElementById('rosterReveal').innerHTML = SLOTS.map(slot=>{
+    const p=roster[slot];
+    if(!p) return '';
+    return `<div class="reveal-card">
+      <div class="reveal-slot">${slot}</div>
+      <div class="reveal-name">${p.name}</div>
+      ${posBadge(p.pos)}
+      <div class="reveal-stats" style="margin-top:6px;">
+        <div class="reveal-stat"><span>VORP</span><span>${p.vorp}</span></div>
+        <div class="reveal-stat"><span>BPM</span><span>${p.bpm}</span></div>
+        <div class="reveal-stat"><span>PER</span><span>${p.per}</span></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const v=document.getElementById('resVerdict');
+  const m=document.getElementById('resMsg');
+  if(wins===82){
+    v.textContent='🏆 82 AND 0!'; v.classList.add('perfect-glow');
+    m.textContent=`Unbeatable. Team VORP of ${totalVORP.toFixed(1)} — the greatest team ever assembled.`;
+  } else if(wins>=70){
+    v.textContent='🔥 All-Time Contender';
+    m.textContent=`${wins} wins is historic. VORP ${totalVORP.toFixed(1)} — you built a dynasty.`;
+  } else if(wins>=60){
+    v.textContent='💪 Championship Caliber';
+    m.textContent=`${wins}-${losses}. A real title threat. VORP ${totalVORP.toFixed(1)} — solid construction.`;
+  } else if(wins>=50){
+    v.textContent='👍 Playoff Team';
+    m.textContent=`${wins}-${losses}. You'd make the playoffs but need more firepower. VORP ${totalVORP.toFixed(1)}.`;
+  } else if(wins>=40){
+    v.textContent='😬 Play-In Territory';
+    m.textContent=`${wins}-${losses}. Scraping in. VORP ${totalVORP.toFixed(1)} — this team has gaps.`;
+  } else {
+    v.textContent='💀 Lottery Bound';
+    m.textContent=`${wins}-${losses}. Start tanking. VORP ${totalVORP.toFixed(1)} — better luck next draft.`;
+  }
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+function resetGame(){
+  roster={PG:null,SG:null,SF:null,PF:null,C:null};
+  teamSwapsLeft=1; eraSwapsLeft=1;
+  currentFranchise=null; currentDecade=null; pendingPlayer=null;
+  renderRoster();
+  hidePicker();
+  document.getElementById('franchiseBadge').classList.add('hidden');
+  document.getElementById('pickPrompt').innerHTML='Press <strong>Roll</strong> to draw your first franchise.';
+  document.getElementById('playerGrid').innerHTML='';
+  document.getElementById('rollBtn').disabled=false;
+  document.getElementById('rollBtn').classList.remove('hidden');
+  document.getElementById('swapTeamBtn').classList.remove('hidden');
+  document.getElementById('swapTeamBtn').disabled=true;
+  document.getElementById('swapEraBtn').classList.remove('hidden');
+  document.getElementById('swapEraBtn').disabled=true;
+  updateSwapBtns();
+  document.getElementById('simBtn').classList.add('hidden');
+  document.getElementById('rollZone').classList.remove('hidden');
+  document.getElementById('resultsPanel').classList.add('hidden');
+}
+
+renderRoster();
+</script>
+</body>
+</html>
